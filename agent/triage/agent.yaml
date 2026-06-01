@@ -1,0 +1,4 @@
+promptMode: append
+model: sonnet
+permissions:
+  preset: chat-only
