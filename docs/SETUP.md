@@ -1,298 +1,131 @@
-# Setup Completo
+# Setup
 
-Este documento descreve o processo completo para execução da solução utilizando Omni, Genie, WhatsApp, Tools API e Dashboard.
+## Variaveis de ambiente
 
----
-
-# Pré-requisitos
-
-- Node.js 22+
-- Bun
-- Git
-- Docker
-- Docker Compose
-
-* github.com/automagik-dev/genie
-* github.com/automagik-dev/omni
-
----
-
-# Estrutura Esperada
-
-```text
-ai-triage-agent/
-├── agent/
-├── genie/
-├── omni/
-└── tools-api/
-```
-
----
-
-# 1. Iniciar Omni
-
-Entrar no diretório:
+Copie `agno-agent-api/.env.example` para `agno-agent-api/.env` se quiser configurar localmente.
 
 ```bash
-cd omni
+TOOLS_API_URL=http://localhost:3001
+AGNO_AGENT_PORT=8000
+AGNO_MODEL_PROVIDER=openai
+AGNO_MODEL_ID=gpt-4o-mini
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
 ```
 
-Subir dependências:
+Nao commite `.env`.
+
+## Tools API
+
+Para subir tudo de uma vez no Windows PowerShell:
+
+```powershell
+.\scripts\start-all.ps1
+```
+
+Se o Bun ainda nao estiver instalado:
+
+```powershell
+.\scripts\start-all.ps1 -InstallBun
+```
+
+Para subir tudo de uma vez no Linux/macOS:
 
 ```bash
-make dev-services
+bash scripts/start-all.sh
 ```
 
-Iniciar API:
+O script inicia o que estiver disponivel no workspace: Omni API, Omni UI, NATS, Genie serve, Tools API, Tools Dashboard e Agno Agent API.
 
-```bash
-make dev-api
+### Chave da API do Omni
+
+O Omni mostra a API key apenas uma vez quando ela e criada. Guarde essa chave localmente, fora do git:
+
+```powershell
+.\scripts\save-omni-key.ps1 '<API_KEY_DO_OMNI>'
 ```
 
-Opcionalmente iniciar interface completa:
+Quando o dashboard do Omni pedir a chave, recupere com:
 
-```bash
-make dev
+```powershell
+.\scripts\show-omni-key.ps1
 ```
 
----
-
-# 2. Verificar Instâncias WhatsApp
-
-Listar instâncias:
-
-```bash
-bun run ./packages/cli/src/index.ts instances list
-```
-
----
-
-# 3. Criar Instância WhatsApp
-
-Caso necessário:
-
-```bash
-bun run ./packages/cli/src/index.ts instances create \
-  --name "AI_TRIAGE_WHATSAPP" \
-  --channel whatsapp-baileys
-```
-
----
-
-# 4. Conectar WhatsApp
-
-Gerar QR Code:
-
-```bash
-bun run ./packages/cli/src/index.ts instances qr <INSTANCE_ID>
-```
-
-Escanear utilizando o WhatsApp.
-
----
-
-# 5. Criar Provider Genie
-
-Criar provider:
-
-```bash
-bun run ./packages/cli/src/index.ts providers create \
-  --name "genie-triage-provider" \
-  --schema nats-genie
-```
-
-Validar:
-
-```bash
-bun run ./packages/cli/src/index.ts providers list
-```
-
----
-
-# 6. Criar Agent
-
-Criar agente:
-
-```bash
-bun run ./packages/cli/src/index.ts agents create \
-  --name "AI Triage Agent" \
-  --provider omni-internal \
-  --model genie-nats \
-  --type assistant
-```
-
-Validar:
-
-```bash
-bun run ./packages/cli/src/index.ts agents list
-```
-
----
-
-# 7. Associar Agent à Instância
-
-Atualizar instância:
-
-```bash
-bun run ./packages/cli/src/index.ts instances update \
-  <INSTANCE_ID> \
-  --agent-fk-id <AGENT_ID>
-```
-
-Validar:
-
-```bash
-bun run ./packages/cli/src/index.ts instances get <INSTANCE_ID>
-```
-
----
-
-# 8. Registrar Diretório no Genie
-
-Entrar no Genie:
-
-```bash
-cd genie
-```
-
-Registrar agente:
-
-```bash
-bun run src/genie.ts dir add \
-  "AI Triage Agent" \
-  --dir ../agent/triage \
-  --model sonnet \
-  --permission-preset full \
-  --global
-```
-
-Validar:
-
-```bash
-bun run src/genie.ts dir ls
-```
-
----
-
-# 9. Iniciar Genie
-
-Executar:
-
-```bash
-GENIE_NATS_URL=nats://localhost:4222 \
-bun run src/genie.ts serve start
-```
-
-Saída esperada:
-
-```text
-[omni-bridge] Connected to NATS
-[omni-bridge] Listening on omni.message.>
-Omni bridge started
-```
-
----
-
-# 10. Iniciar Tools API
-
-Entrar na API:
+O `start-all.ps1` tambem avisa se existe uma chave salva em `.local\omni-api-key.txt`.
 
 ```bash
 cd tools-api
-```
-
-Instalar dependências:
-
-```bash
-npm install
-```
-
-Executar:
-
-```bash
 npm run dev
 ```
 
-API disponível em:
+Endpoints esperados:
 
-```text
-http://localhost:3001
-```
+- `GET /health`
+- `GET /tickets`
+- `GET /interactions`
+- `GET /conversations/:chatId`
+- `GET /dashboard/summary`
+- `PATCH /tickets/:id/status`
+- `POST /triage/process`
 
----
+Endpoints granulares recomendados para tools:
 
-# 11. Iniciar Dashboard
+- `GET /customers/by-phone/:phone`
+- `GET /financial/latest-invoice/:customerId`
+- `POST /tickets`
+- `PATCH /tickets/:id/status`
+- `POST /interactions`
 
-Entrar no dashboard:
-
-```bash
-cd tools-api/dashboard
-```
-
-Instalar dependências:
-
-```bash
-npm install
-```
-
-Executar:
+## Agno Agent API
 
 ```bash
-npm run dev
+cd agno-agent-api
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn src.main:app --reload --port 8000
 ```
 
-Dashboard disponível em:
+Windows PowerShell:
 
-```text
-http://localhost:5173
+```powershell
+cd agno-agent-api
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn src.main:app --reload --port 8000
 ```
 
----
+## Dashboard
 
-# 12. Testar Atendimento
+Mantenha o fluxo atual do dashboard em `tools-api/dashboard/`. A nova Agno Agent API nao substitui o dashboard.
 
-Enviar uma mensagem para o WhatsApp conectado.
+## Genie
 
-Exemplos:
+Use `agent/triage/AGENTS.md` como instrucao do agente. O bridge deve chamar `POST http://localhost:8000/agent/respond`, enviar `channel`, `chatId`, `phone`, `senderName` e `message`, depois responder com `omni say` e finalizar com `omni done`.
 
-```text
-Quero saber da minha fatura
-```
-
-```text
-Esse serviço é muito ruim, quero cancelar
-```
-
-```text
-O sistema não abre
-```
-
----
-
-# Validação
-
-Consultar tickets:
+## Teste via curl
 
 ```bash
-curl http://localhost:3001/tickets
+curl http://localhost:8000/health
 ```
-
-Consultar interações:
 
 ```bash
-curl http://localhost:3001/interactions
+curl -X POST http://localhost:8000/agent/respond \
+  -H "Content-Type: application/json" \
+  -d '{
+    "channel": "whatsapp",
+    "chatId": "chat-demo-001",
+    "phone": "863305228501",
+    "senderName": "Raphael Igor",
+    "message": "Quero saber da minha fatura"
+  }'
 ```
 
-Visualizar dashboard:
+## Teste via WhatsApp
 
-```text
-http://localhost:5173
-```
-
----
-
-# Observações
-
-Para demonstrações remotas, Omni, Genie e Tools API devem permanecer em execução.
-
-A persistência atual utiliza arquivo JSON para simplificar a execução local e avaliação técnica do projeto.
+1. Suba a Tools API.
+2. Suba a Agno Agent API.
+3. Garanta que o Genie esta usando `agent/triage/AGENTS.md`.
+4. Envie uma mensagem no WhatsApp, por exemplo: `Quero saber da minha fatura`.
+5. Confirme que a resposta foi enviada via `omni say` e que o turno foi encerrado com `omni done`.

@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { randomUUID } from 'crypto'
 import { readDb, writeDb } from '../database.js'
 import { ticketStatuses } from '../services/ticket-service.js'
 
@@ -25,6 +26,43 @@ ticketRoutes.get('/tickets/:id', (req, res) => {
   }
 
   res.json(ticket)
+})
+
+ticketRoutes.post('/tickets', (req, res) => {
+  const db = readDb()
+  const now = new Date().toISOString()
+  const body = req.body || {}
+
+  const ticket = {
+    id: `tic_${randomUUID()}`,
+    status: body.status || 'created',
+    createdAt: now,
+    updatedAt: null,
+    closedAt: null,
+    channel: body.channel || 'whatsapp',
+    chatId: body.chatId,
+    customerId: body.customerId || null,
+    customerName: body.customerName || body.senderName || null,
+    customerPhone: body.phone || body.chatId || null,
+    intent: body.intent || 'geral',
+    sentiment: body.sentiment || 'neutro',
+    urgency: body.urgency || 'low',
+    priority: body.priority || body.urgency || 'low',
+    risk: body.risk || (body.requiresHuman ? 'high' : 'low'),
+    handoffRequired: Boolean(body.requiresHuman),
+    summary: body.summary || body.message || null,
+    originalMessage: body.message || null,
+    invoiceId: body.invoiceId || null,
+    source: 'agno-agent-api',
+    interactionsCount: 0
+  }
+
+  db.tickets.push(ticket)
+  writeDb(db)
+
+  res.status(201).json({
+    data: ticket
+  })
 })
 
 ticketRoutes.patch('/tickets/:id/status', (req, res) => {
