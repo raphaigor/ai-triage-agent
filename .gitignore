@@ -1,26 +1,25 @@
-# Dependencies
-node_modules
-
-# Build
-dist
-.nuxt
-.output
-
-# Logs
+.venv/
+venv/
+node_modules/
+dist/
+build/
+coverage/
 *.log
-
-# Env
+logs/
+.local/
+.pids/
+*.sqlite
+*.sqlite3
+*.db
+agno-agent-api/data/*.db
+agno-agent-api/data/*.db-*
 .env
-.env.*
+__pycache__/
+*.py[cod]
 
-# OS
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode
-.idea
-
-# External frameworks
+# Local workspaces and upstream repositories
+.agents/
+.genie/
+.pnpm-store/
 genie/
 omni/
